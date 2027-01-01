@@ -24448,7 +24448,7 @@ private fun KeyRows(
                 val kw = keyWidth.value
                 if (kw > 0f) onKeyTouchNow.value(down.x / kw, down.y / kw, downTimes[id] ?: 0L)
             }
-            val target = hitRemap[id]
+            val target = hitRemap.remove(id)
             val own = key.label.singleOrNull()
                 ?.takeIf { key.action == KeyAction.Text && it.isLetter() }
                 ?.lowercaseChar()
@@ -26721,6 +26721,11 @@ private fun KeyRows(
                         for (change in event.changes) {
                             when {
                                 change.changedToDownIgnoreConsumed() -> {
+                                    // Prune stale entries from cancelled/stolen pointers;
+                                    // entries are not removed on lift here because the
+                                    // owning key's Main-pass smartResolve runs after
+                                    // this Initial pass on the same lift event.
+                                    if (hitRemap.size > 32) hitRemap.clear()
                                     val target = smartHitTarget(
                                         change.position,
                                         liveCenters.value,
@@ -26734,9 +26739,6 @@ private fun KeyRows(
                                         hitRemap.remove(change.id)
                                     }
                                 }
-                                // Any lift OR cancel (glide steals the pointer):
-                                // once it is no longer pressed the remap is spent.
-                                !change.pressed -> hitRemap.remove(change.id)
                             }
                         }
                     }
@@ -26856,6 +26858,8 @@ private fun KeyRows(
                 val gridToken = remember(
                     layout, boxOrigin, boxSize, split, settings.layoutBehavior.splitSpacebar,
                     mode, numberRow, symbolsGiveUpDigits,
+                    settings.keyHeightDp, settings.numberRowHeightDp,
+                    keyGapH(settings), keyGapV(settings),
                 ) { Any() }
                 // Read live rather than captured, so a grid that moves does not also
                 // hand every key a new lambda and cost the whole board a skip.
