@@ -629,11 +629,16 @@ object KeyboardFonts {
         }
         val tuned = held[WGHT]
         val base = tuned ?: weight.clamp(400f)
+        val mediumWeight = weight.clamp(if (tuned == null) 500f else tuned + 100f)
         val boldWeight = weight.clamp(if (tuned == null) 700f else tuned + BOLD_STEP)
         val regular = platformFont(context, id, held + (WGHT to base), weight = 400) ?: return null
+        val medium = platformFont(context, id, held + (WGHT to mediumWeight), weight = 500)
         val bold = platformFont(context, id, held + (WGHT to boldWeight), weight = 700)
         return runCatching {
-            PlatformFontFamily.Builder(regular).apply { if (bold != null) addFont(bold) }.build()
+            PlatformFontFamily.Builder(regular).apply {
+                if (medium != null) addFont(medium)
+                if (bold != null) addFont(bold)
+            }.build()
         }.getOrElse { runCatching { PlatformFontFamily.Builder(regular).build() }.getOrNull() }
     }
 
