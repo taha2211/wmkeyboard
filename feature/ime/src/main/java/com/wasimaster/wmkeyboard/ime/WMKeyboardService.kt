@@ -26779,7 +26779,9 @@ open class WMKeyboardService : InputMethodService() {
      */
     fun onDeleteShiftForward(): Boolean {
         val state = _uiState.value
-        if (!state.settings.textEditing.shiftBackspaceForwardDelete) return false
+        if (!state.settings.textEditing.shiftBackspaceForwardDelete &&
+            !state.settings.textEditing.shiftSwipeForwardDelete
+        ) return false
         if (state.shiftState != ShiftState.ON || !state.shiftPressedByUser) return false
         consumeShift()
         return true

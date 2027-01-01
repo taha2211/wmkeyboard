@@ -9295,6 +9295,7 @@ data class TextEditingSettings(
      * backspace round.
      */
     val shiftBackspaceForwardDelete: Boolean = false,
+    val shiftSwipeForwardDelete: Boolean = false,
     /**
      * Swiping up on backspace clears the whole field: it selects everything
      * first, deletes it on the lift, and gives it back if the finger comes
@@ -16484,6 +16485,7 @@ class SettingsRepository(private val context: Context) {
         private val DELETE_HOLD_DELETES_WORDS = booleanPreferencesKey("delete_hold_deletes_words")
         private val FORWARD_DELETE_SWIPE = booleanPreferencesKey("forward_delete_swipe")
         private val SHIFT_BACKSPACE_FORWARD_DELETE = booleanPreferencesKey("shift_backspace_forward_delete")
+        private val SHIFT_SWIPE_FORWARD_DELETE = booleanPreferencesKey("shift_swipe_forward_delete")
         private val BACKSPACE_SWIPE_UP_CLEARS = booleanPreferencesKey("backspace_swipe_up_clears")
         private val BACKSPACE_SWIPE_LINES = booleanPreferencesKey("backspace_swipe_lines")
         private val BACKSPACE_SWIPE_LINES_UP = booleanPreferencesKey("backspace_swipe_lines_up")
@@ -19822,6 +19824,8 @@ class SettingsRepository(private val context: Context) {
                 ?: defaults.textEditing.forwardDeleteSwipe,
             shiftBackspaceForwardDelete = p[SHIFT_BACKSPACE_FORWARD_DELETE]
                 ?: defaults.textEditing.shiftBackspaceForwardDelete,
+            shiftSwipeForwardDelete = p[SHIFT_SWIPE_FORWARD_DELETE]
+                ?: defaults.textEditing.shiftSwipeForwardDelete,
             backspaceSwipeUpClears = p[BACKSPACE_SWIPE_UP_CLEARS]
                 ?: defaults.textEditing.backspaceSwipeUpClears,
             deleteLineSwipes = p[BACKSPACE_SWIPE_LINES]
@@ -22154,6 +22158,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setShiftBackspaceForwardDelete(value: Boolean) =
         editPrefs { it[SHIFT_BACKSPACE_FORWARD_DELETE] = value }
+
+    suspend fun setShiftSwipeForwardDelete(value: Boolean) =
+        editPrefs { it[SHIFT_SWIPE_FORWARD_DELETE] = value }
 
     suspend fun setBackspaceSwipeUpClears(value: Boolean) =
         editPrefs { it[BACKSPACE_SWIPE_UP_CLEARS] = value }

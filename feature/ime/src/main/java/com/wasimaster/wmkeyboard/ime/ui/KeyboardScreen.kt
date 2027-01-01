@@ -38232,6 +38232,7 @@ private fun Modifier.pointerInputKey(
         // Shift + Backspace deletes forward (#1524): decided per press, which
         // only this machine knows the start and end of.
         (key.action.deletesBackward() && textEditing.shiftBackspaceForwardDelete) ||
+        (key.action.deletesBackward() && textEditing.shiftSwipeForwardDelete) ||
         (key.action.deletesForward() && textEditing.forwardDeleteSwipe) ||
         // A delete key given flick arms (#769) runs this machine too, swipe
         // or no swipe: the arms live in it, beside the repeat.
@@ -38342,6 +38343,8 @@ private fun Modifier.pointerInputKey(
                 val shiftForward = !forward && textEditing.shiftBackspaceForwardDelete &&
                     (deleteSwipe.heldShift.takesDelete() || deleteSwipe.onShiftForward())
                 val pressKey = if (shiftForward) key.copy(action = KeyAction.ForwardDelete) else key
+                // Shift + Swipe to backspace deletes forward (#2048), independent of tap.
+                var swipeForward = forward || (shiftForward && textEditing.shiftSwipeForwardDelete)
                 var swiping = false
                 // An upward swipe, and whether the whole field is selected for it.
                 var clearing = false
@@ -38542,6 +38545,11 @@ private fun Modifier.pointerInputKey(
                             swiping = true
                             repeat.cancel()
                             anchorX = down.position.x
+                            if (!swipeForward && !forward && textEditing.shiftSwipeForwardDelete &&
+                                (deleteSwipe.heldShift.takesDelete() || deleteSwipe.onShiftForward())
+                            ) {
+                                swipeForward = true
+                            }
                         }
                         if (swiping) {
                             // Claim the drag so nothing upstream reinterprets it.
@@ -38557,7 +38565,7 @@ private fun Modifier.pointerInputKey(
                                 // the preview starts shrinking again.
                                 val step = stepPx(taken)
                                 if (previewing) {
-                                    val covered = deleteSwipe.onSelect(taken + 1, byWord, forward)
+                                    val covered = deleteSwipe.onSelect(taken + 1, byWord, swipeForward)
                                     if (covered >= 0) {
                                         // A preview that stops growing has reached
                                         // the start of the text: no buzz, and no
@@ -38581,11 +38589,11 @@ private fun Modifier.pointerInputKey(
                                     previewing = false
                                     taken = 0
                                 }
-                                if (!canDeleteHere()) break
+                                if (!(if (swipeForward) canForwardDelete() else canDeleteHere())) break
                                 anchorX += step * dir
                                 taken++
                                 stepFeedback()
-                                deleteSwipe.onDeleteUnit(byWord, forward)
+                                deleteSwipe.onDeleteUnit(byWord, swipeForward)
                             }
                             if (previewing) {
                                 // Dragging back gives the text back a unit at a
@@ -38596,7 +38604,7 @@ private fun Modifier.pointerInputKey(
                                     anchorX -= stepPx(taken - 1) * dir
                                     taken--
                                     stepFeedback()
-                                    deleteSwipe.onSelect(taken, byWord, forward)
+                                    deleteSwipe.onSelect(taken, byWord, swipeForward)
                                 }
                             } else if (travelled() < 0f) {
                                 // Nothing to give back once the text is gone, so a

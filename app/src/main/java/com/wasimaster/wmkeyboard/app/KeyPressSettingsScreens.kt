@@ -664,6 +664,15 @@ internal fun KeyPressDeleteSettings(
         }
         item(level = SettingLevel.ADVANCED) {
             ToggleSetting(
+                R.string.typing_shift_swipe_forward_title,
+                stringResource(R.string.typing_shift_swipe_forward_subtitle),
+                settings.watch { it.textEditing.shiftSwipeForwardDelete },
+                info = stringResource(R.string.typing_shift_swipe_forward_info),
+                default = SettingsDefaults.textEditing.shiftSwipeForwardDelete,
+            ) { scope.launch { repository.setShiftSwipeForwardDelete(it) } }
+        }
+        item(level = SettingLevel.ADVANCED) {
+            ToggleSetting(
                 R.string.typing_modifier_drag_title,
                 stringResource(R.string.typing_modifier_drag_subtitle),
                 settings.watch { it.layoutBehavior.modifierDrag },
