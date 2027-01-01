@@ -625,6 +625,7 @@ import com.wasimaster.wmkeyboard.ime.ui.SplitBarShift
 import com.wasimaster.wmkeyboard.ime.ui.SplitBarTouchFrame
 import com.wasimaster.wmkeyboard.ime.ui.StableMeasureFrame
 import com.wasimaster.wmkeyboard.ime.ui.ImeNavigationBars
+import com.wasimaster.wmkeyboard.ime.ui.dockedGestureBandPx
 import com.wasimaster.wmkeyboard.ime.ui.LocalImeNavigationBars
 import com.wasimaster.wmkeyboard.ime.ui.LocalWindowFrost
 import com.wasimaster.wmkeyboard.ime.ui.WindowFrostHost
@@ -9666,6 +9667,31 @@ open class WMKeyboardService : InputMethodService() {
                         outInsets.touchableRegion.set(0, outInsets.visibleTopInsets, decor.width, decor.height)
                     }
                     aiGhost.touchRegion(outInsets.touchableRegion)
+                }
+            }
+            // When the system keyboard bar is hidden in gesture navigation mode,
+            // leave the mandatory bottom gesture strip out of the touchable region
+            // so horizontal app-switch swipes on the gesture pill reach the system
+            // instead of being swallowed by the keyboard window (#2050).
+            val gestureBand = imeNavigationBars?.let {
+                dockedGestureBandPx(it.keyboardBarHidden, it.bottom, it.gesturesBottom)
+            } ?: 0
+            if (gestureBand > 0 && !_uiState.value.resize && !isFullscreenMode &&
+                !(privacyShade.showing && privacyShade.takesTouches)
+            ) {
+                val decor = window?.window?.decorView
+                if (decor != null && outInsets.visibleTopInsets < decor.height - gestureBand) {
+                    if (outInsets.touchableInsets != Insets.TOUCHABLE_INSETS_REGION) {
+                        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
+                        outInsets.touchableRegion.set(
+                            0, outInsets.visibleTopInsets, decor.width, decor.height - gestureBand,
+                        )
+                    } else {
+                        outInsets.touchableRegion.op(
+                            0, decor.height - gestureBand, decor.width, decor.height,
+                            android.graphics.Region.Op.DIFFERENCE,
+                        )
+                    }
                 }
             }
             boardTopOnScreen()?.let {

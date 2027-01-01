@@ -147,3 +147,20 @@ fun floatingPanelInsets(): WindowInsets {
     val bottom = maxOf(bars.bottom, bars.gesturesBottom)
     return remember(left, top, right, bottom) { WindowInsets(left, top, right, bottom) }
 }
+
+/**
+ * Height of the bottom strip to exclude from the docked IME touchable region
+ * so horizontal app-switch swipes on the system gesture pill reach the system
+ * when the system keyboard bar is hidden (#2050). Capped at [navBottomPx] so
+ * keys are never carved out on devices that hide the gesture line (zero nav inset).
+ */
+internal fun dockedGestureBandPx(
+    keyboardBarHidden: Boolean,
+    navBottomPx: Int,
+    gesturesBottomPx: Int,
+): Int = if (keyboardBarHidden && navBottomPx > 0 && gesturesBottomPx > 0) {
+    minOf(navBottomPx, gesturesBottomPx)
+} else {
+    0
+}
+
