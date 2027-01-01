@@ -33915,18 +33915,21 @@ private fun AlternatesPopup(
         LaunchedEffect(hold, still) {
             var lit = false
             var litIndex = -1
+            var litRects: List<Rect> = emptyList()
             snapshotFlow { hold.selected.intValue to entryRects.value }.collectLatest { (index, rects) ->
                 val target = rects.getOrNull(index)
                 val moved = index != litIndex
+                val relaid = rects !== litRects
                 litIndex = index
+                litRects = rects
                 when {
                     target == null -> lit = false
                     // Appearing, it is already where it belongs; only a move slides.
                     // So does the same entry laid out somewhere else: a popup near
                     // the right edge lays out once left to right and then mirrors,
                     // and sliding after its first entry crossed the whole popup
-                    // and lit the last entry on the way (#583).
-                    !lit || still || !moved -> {
+                    // and lit the last entry on the way (#583, #2047).
+                    !lit || still || !moved || relaid -> {
                         lit = true
                         highlight.snapTo(target)
                     }
