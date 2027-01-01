@@ -5507,8 +5507,10 @@ data class KeyboardSettings(
     val compoundUnits: Boolean = true,
     /** Tools per row in the toolbox grid. */
     val toolboxColumns: Int = 4,
-    /** ISO 639-1 code the translate tool translates into (source is auto-detected). */
+    /** ISO 639-1 code the translate tool translates into. */
     val translateTargetLang: String = "en",
+    /** ISO 639-1 code the translate tool translates from, or "" to auto-detect (#2046). */
+    val translateSourceLang: String = "",
     /**
      * The languages last picked in the translate tool's menus, newest first
      * (#1308): what both menus list at the top, so going back and forth
@@ -16619,6 +16621,7 @@ class SettingsRepository(private val context: Context) {
         private val CORRECTIONS_VERSION = intPreferencesKey("corrections_version")
         private val EMOJI_ROW_ABOVE_TOOLBAR = booleanPreferencesKey("emoji_row_above_toolbar")
         private val TRANSLATE_TARGET_LANG = stringPreferencesKey("translate_target_lang")
+        private val TRANSLATE_SOURCE_LANG = stringPreferencesKey("translate_source_lang")
         private val TRANSLATE_RECENT_LANGS = stringPreferencesKey("translate_recent_langs")
 
         /** How many recent translate languages are kept. */
@@ -17660,6 +17663,7 @@ class SettingsRepository(private val context: Context) {
             compoundUnits = p[COMPOUND_UNITS] ?: defaults.compoundUnits,
             toolboxColumns = p[TOOLBOX_COLUMNS] ?: defaults.toolboxColumns,
             translateTargetLang = p[TRANSLATE_TARGET_LANG] ?: defaults.translateTargetLang,
+            translateSourceLang = p[TRANSLATE_SOURCE_LANG] ?: defaults.translateSourceLang,
             translateRecentLangs = p[TRANSLATE_RECENT_LANGS]?.split(',')?.filter { it.isNotBlank() }
                 ?: defaults.translateRecentLangs,
             translate = readTranslate(p, defaults),
@@ -31699,6 +31703,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setTranslateTargetLang(value: String) =
         editPrefs { it[TRANSLATE_TARGET_LANG] = value }
+
+    suspend fun setTranslateSourceLang(value: String) =
+        editPrefs { it[TRANSLATE_SOURCE_LANG] = value }
 
     /** Puts [code] first among the translate menus' recent languages, keeping the newest few (#1308). */
     suspend fun noteTranslateLanguage(code: String) {

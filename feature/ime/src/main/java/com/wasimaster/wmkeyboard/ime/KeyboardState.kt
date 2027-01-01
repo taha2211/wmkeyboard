@@ -1905,9 +1905,9 @@ data class TranslateUi(
      */
     val liveTyping: Boolean = false,
     /**
-     * The source language the user picked for this visit to the panel, as a
-     * picker code, or "" to detect it. Session state on purpose: a wrong
-     * detection is a fact about one piece of text, not a preference.
+     * The source language the user picked for the translate panel, as a
+     * picker code, or "" to detect it. Initialized from the persisted
+     * [KeyboardSettings.translateSourceLang] preference (#2046).
      */
     val sourceOverride: String = "",
     /**

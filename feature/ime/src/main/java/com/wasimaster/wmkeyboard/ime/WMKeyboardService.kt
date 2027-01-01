@@ -11400,10 +11400,11 @@ open class WMKeyboardService : InputMethodService() {
                 translateJob?.cancel()
                 // The search box is the keyboard's again, with nothing in it.
                 _uiState.update {
+                    val resetTranslate = TranslateUi(sourceOverride = it.settings.translateSourceLang)
                     if (it.panel == PanelMode.NONE) {
-                        it.copy(mediaQuery = "", mediaSearchActive = false, translate = TranslateUi())
+                        it.copy(mediaQuery = "", mediaSearchActive = false, translate = resetTranslate)
                     } else {
-                        it.copy(translate = TranslateUi())
+                        it.copy(translate = resetTranslate)
                     }
                 }
                 // The keyboard never has Translate open while the box does.
@@ -11492,7 +11493,7 @@ open class WMKeyboardService : InputMethodService() {
                 mediaSearchActive = if (bare) windowOnScreen && wantsBox else it.mediaSearchActive,
                 // Only the keyboard's own panel types as it translates (#1624).
                 translate = if (panel == PanelMode.TRANSLATE) {
-                    (carried?.ui ?: TranslateUi()).copy(liveTyping = false)
+                    (carried?.ui ?: TranslateUi(sourceOverride = it.settings.translateSourceLang)).copy(liveTyping = false)
                 } else {
                     it.translate
                 },
@@ -13466,7 +13467,7 @@ open class WMKeyboardService : InputMethodService() {
                 translate = if (it.boxShows(PanelMode.TRANSLATE) || (restarting && it.panel == PanelMode.TRANSLATE)) {
                     it.translate
                 } else {
-                    TranslateUi()
+                    TranslateUi(sourceOverride = it.settings.translateSourceLang)
                 },
                 grammar = GrammarUi(available = grammarAvailable || grammarProbePending()),
                 composingPreview = "",
@@ -49502,7 +49503,7 @@ open class WMKeyboardService : InputMethodService() {
                 translate = when {
                     it.boxShows(PanelMode.TRANSLATE) -> it.translate
                     next == PanelMode.TRANSLATE && carried != null -> carried.ui
-                    else -> TranslateUi()
+                    else -> TranslateUi(sourceOverride = it.settings.translateSourceLang)
                 },
                 grammar = GrammarUi(available = grammarAvailable || grammarProbePending()),
                 // Leaving the Plugins panel must hand the keys straight back to
@@ -65314,7 +65315,10 @@ open class WMKeyboardService : InputMethodService() {
             val kept = if (it.settings.translate.manual) it.translate else it.translate.cleared()
             it.copy(translate = kept.copy(sourceOverride = code))
         }
-        if (code.isNotBlank()) serviceScope.launch { settingsRepository.noteTranslateLanguage(code) }
+        serviceScope.launch {
+            settingsRepository.setTranslateSourceLang(code)
+            if (code.isNotBlank()) settingsRepository.noteTranslateLanguage(code)
+        }
         scheduleTranslate(immediate = true, force = true)
     }
 
@@ -65344,7 +65348,10 @@ open class WMKeyboardService : InputMethodService() {
         val oldTarget = state.settings.translateTargetLang
         if (newTarget.equals(oldTarget, ignoreCase = true)) return
         vibrate()
-        serviceScope.launch { settingsRepository.setTranslateTargetLang(newTarget) }
+        serviceScope.launch {
+            settingsRepository.setTranslateTargetLang(newTarget)
+            settingsRepository.setTranslateSourceLang(oldTarget)
+        }
         _uiState.update {
             it.copy(
                 mediaQuery = ui.translated.take(TranslateClient.MAX_CHARS),
@@ -65606,8 +65613,14 @@ open class WMKeyboardService : InputMethodService() {
         val state = _uiState.value
         if (state.panel != PanelMode.TRANSLATE || state.mediaQuery.isNotEmpty() || state.settings.translate.typeIntoField) return
         if (isSecretField(currentInputEditorInfo)) return
-        val same = target == state.settings.translateTargetLang
-        _uiState.update { it.copy(mediaQuery = last.query, translate = if (same) last.ui else TranslateUi()) }
+        val same = target == state.settings.translateTargetLang &&
+            last.ui.sourceOverride == state.settings.translateSourceLang
+        _uiState.update {
+            it.copy(
+                mediaQuery = last.query,
+                translate = if (same) last.ui else TranslateUi(sourceOverride = it.settings.translateSourceLang),
+            )
+        }
         captureSelect { it.selectedAll() }
         // The language was changed since, somewhere else.
         if (!same) scheduleTranslate(immediate = true)
