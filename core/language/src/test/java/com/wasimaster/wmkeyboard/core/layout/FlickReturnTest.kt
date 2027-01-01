@@ -104,7 +104,7 @@ class FlickReturnTest {
               }
             }
         """.trimIndent()
-        val key = LayoutFile.decode(text)!!.layout.layer(LayoutLayer.LETTERS)!!.rows.flatten().single()
+        val key = LayoutFile.decode(text)!!.layout.layer(LayoutLayer.LETTERS)!!.rows.flatten().first { it.label == "e" }
         assertTrue(key.flickReturnDisabled(FlickDirection.LEFT))
         assertNull(key.flickReturnKey(FlickDirection.LEFT))
         assertTrue(!key.flickReturnDisabled(FlickDirection.UP))

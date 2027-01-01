@@ -599,6 +599,7 @@ internal object SettingsRowIcons {
         put(R.string.appearance_key_label_offset_y_title) { Icons.Outlined.SwapVert }
         put(R.string.appearance_toolbar_show_title) { Icons.Outlined.Visibility }
         put(R.string.appearance_toolbar_swipe_down_title) { Icons.Outlined.SwipeDown }
+        put(R.string.appearance_toolbar_keep_until_typing_title) { Icons.Outlined.Visibility }
         put(R.string.appearance_toolbar_drag_title) { Icons.Outlined.DragIndicator }
         put(R.string.appearance_toolbar_hardware_only_title) { SymbolIcons.KeyboardExternalInput }
         put(R.string.appearance_toolbar_hardware_auto_hide_title) { Icons.Outlined.KeyboardHide }
@@ -1503,6 +1504,7 @@ internal object SettingsRowIcons {
         put(R.string.typing_backspace_lines_down_title) { Icons.Outlined.DeleteSweep }
         put(R.string.typing_forward_delete_swipe_title) { Icons.Outlined.KeyboardTab }
         put(R.string.typing_shift_backspace_forward_title) { Icons.Outlined.KeyboardTab }
+        put(R.string.typing_shift_swipe_forward_title) { Icons.Outlined.KeyboardTab }
         put(R.string.typing_web_backspace_key_title) { Icons.Outlined.Public }
         put(R.string.typing_backspace_step_title) { Icons.AutoMirrored.Outlined.Backspace }
         put(R.string.typing_backspace_char_step_title) { Icons.Outlined.Speed }

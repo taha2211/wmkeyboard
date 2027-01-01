@@ -5147,6 +5147,7 @@ private fun TopBar(
     // One effect owns both the settle beat and the override reset, so the
     // override's live value can be read before it is cleared — two effects
     // racing on the same key left showToolbar reading a half-updated pair.
+    val typing = state.wordComposing || state.composingPreview.isNotEmpty()
     val keepUntilTyping = state.settings.toolbarBehavior.keepUntilTyping
     LaunchedEffect(hasSuggestions, typing, keepUntilTyping) {
         val clearOverride = shouldClearToolbarOverride(keepUntilTyping, typing, hasSuggestions, suggestionsFirst)
