@@ -66,7 +66,7 @@ jobs:
           retention-days: 7
 
   build-apk:
-    name: Build Intl Debug APK
+    name: Build Intl Release APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -81,13 +81,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build assembleIntlDebug
-        run: ./gradlew assembleIntlDebug --stacktrace
+      - name: Build assembleIntlRelease
+        run: ./gradlew :app:assembleIntlRelease --stacktrace
 
-      - name: Upload Intl Debug APK
+      - name: Upload Intl Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: wmkeyboard-intl-debug-apk
-          path: app/build/outputs/apk/intl/debug/app-intl-debug.apk
+          name: wmkeyboard-intl-release-apk
+          path: app/build/outputs/apk/intl/release/app-intl-release.apk
           if-no-files-found: error
           retention-days: 14
