@@ -5507,8 +5507,10 @@ data class KeyboardSettings(
     val compoundUnits: Boolean = true,
     /** Tools per row in the toolbox grid. */
     val toolboxColumns: Int = 4,
-    /** ISO 639-1 code the translate tool translates into (source is auto-detected). */
+    /** ISO 639-1 code the translate tool translates into. */
     val translateTargetLang: String = "en",
+    /** ISO 639-1 code the translate tool translates from, or "" to auto-detect (#2046). */
+    val translateSourceLang: String = "",
     /**
      * The languages last picked in the translate tool's menus, newest first
      * (#1308): what both menus list at the top, so going back and forth
@@ -9295,6 +9297,7 @@ data class TextEditingSettings(
      * backspace round.
      */
     val shiftBackspaceForwardDelete: Boolean = false,
+    val shiftSwipeForwardDelete: Boolean = false,
     /**
      * Swiping up on backspace clears the whole field: it selects everything
      * first, deletes it on the lift, and gives it back if the finger comes
@@ -16484,6 +16487,7 @@ class SettingsRepository(private val context: Context) {
         private val DELETE_HOLD_DELETES_WORDS = booleanPreferencesKey("delete_hold_deletes_words")
         private val FORWARD_DELETE_SWIPE = booleanPreferencesKey("forward_delete_swipe")
         private val SHIFT_BACKSPACE_FORWARD_DELETE = booleanPreferencesKey("shift_backspace_forward_delete")
+        private val SHIFT_SWIPE_FORWARD_DELETE = booleanPreferencesKey("shift_swipe_forward_delete")
         private val BACKSPACE_SWIPE_UP_CLEARS = booleanPreferencesKey("backspace_swipe_up_clears")
         private val BACKSPACE_SWIPE_LINES = booleanPreferencesKey("backspace_swipe_lines")
         private val BACKSPACE_SWIPE_LINES_UP = booleanPreferencesKey("backspace_swipe_lines_up")
@@ -16619,6 +16623,7 @@ class SettingsRepository(private val context: Context) {
         private val CORRECTIONS_VERSION = intPreferencesKey("corrections_version")
         private val EMOJI_ROW_ABOVE_TOOLBAR = booleanPreferencesKey("emoji_row_above_toolbar")
         private val TRANSLATE_TARGET_LANG = stringPreferencesKey("translate_target_lang")
+        private val TRANSLATE_SOURCE_LANG = stringPreferencesKey("translate_source_lang")
         private val TRANSLATE_RECENT_LANGS = stringPreferencesKey("translate_recent_langs")
 
         /** How many recent translate languages are kept. */
@@ -17660,6 +17665,7 @@ class SettingsRepository(private val context: Context) {
             compoundUnits = p[COMPOUND_UNITS] ?: defaults.compoundUnits,
             toolboxColumns = p[TOOLBOX_COLUMNS] ?: defaults.toolboxColumns,
             translateTargetLang = p[TRANSLATE_TARGET_LANG] ?: defaults.translateTargetLang,
+            translateSourceLang = p[TRANSLATE_SOURCE_LANG] ?: defaults.translateSourceLang,
             translateRecentLangs = p[TRANSLATE_RECENT_LANGS]?.split(',')?.filter { it.isNotBlank() }
                 ?: defaults.translateRecentLangs,
             translate = readTranslate(p, defaults),
@@ -19822,6 +19828,8 @@ class SettingsRepository(private val context: Context) {
                 ?: defaults.textEditing.forwardDeleteSwipe,
             shiftBackspaceForwardDelete = p[SHIFT_BACKSPACE_FORWARD_DELETE]
                 ?: defaults.textEditing.shiftBackspaceForwardDelete,
+            shiftSwipeForwardDelete = p[SHIFT_SWIPE_FORWARD_DELETE]
+                ?: defaults.textEditing.shiftSwipeForwardDelete,
             backspaceSwipeUpClears = p[BACKSPACE_SWIPE_UP_CLEARS]
                 ?: defaults.textEditing.backspaceSwipeUpClears,
             deleteLineSwipes = p[BACKSPACE_SWIPE_LINES]
@@ -22154,6 +22162,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setShiftBackspaceForwardDelete(value: Boolean) =
         editPrefs { it[SHIFT_BACKSPACE_FORWARD_DELETE] = value }
+
+    suspend fun setShiftSwipeForwardDelete(value: Boolean) =
+        editPrefs { it[SHIFT_SWIPE_FORWARD_DELETE] = value }
 
     suspend fun setBackspaceSwipeUpClears(value: Boolean) =
         editPrefs { it[BACKSPACE_SWIPE_UP_CLEARS] = value }
@@ -31699,6 +31710,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setTranslateTargetLang(value: String) =
         editPrefs { it[TRANSLATE_TARGET_LANG] = value }
+
+    suspend fun setTranslateSourceLang(value: String) =
+        editPrefs { it[TRANSLATE_SOURCE_LANG] = value }
 
     /** Puts [code] first among the translate menus' recent languages, keeping the newest few (#1308). */
     suspend fun noteTranslateLanguage(code: String) {

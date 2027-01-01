@@ -8189,10 +8189,10 @@ private fun FlickFields(
         val back = key.flickReturn[direction]
         WmRow(
             title = stringResource(R.string.layout_editor_flick_return_title),
-            subtitle = if (back != null) {
-                stringResource(R.string.layout_editor_flick_action_set, actionAlternateName(back, secondaryLayouts, keyboardModes))
-            } else {
-                stringResource(R.string.layout_editor_flick_return_none)
+            subtitle = when {
+                back?.action == KeyAction.None -> stringResource(R.string.layout_editor_flick_return_off)
+                back != null -> stringResource(R.string.layout_editor_flick_action_set, actionAlternateName(back, secondaryLayouts, keyboardModes))
+                else -> stringResource(R.string.layout_editor_flick_return_none)
             },
             leading = { Icon(Icons.Outlined.Bolt, contentDescription = null) },
             trailing = if (back != null) {
@@ -8269,10 +8269,11 @@ private fun FlickFields(
             current = key.flickReturn[direction]?.action ?: KeyAction.None,
             // The kinds that ask one more question and have a dialog for it
             // here; a sequence, a layout, a mode or a plugin on a return is a
-            // job for the layout's JSON.
-            options = AlternateActionCatalog.filter { option ->
+            // job for the layout's JSON. KeyAction.None stays so users can turn
+            // out-and-back off instead of falling back to the arm's capital (#2033).
+            options = KeyActionCatalog.filter { option ->
                 when (option.build()) {
-                    is KeyAction.EditSequence, is KeyAction.Layout, is KeyAction.Mode, is KeyAction.Plugin -> false
+                    KeyAction.Text, is KeyAction.EditSequence, is KeyAction.Layout, is KeyAction.Mode, is KeyAction.Plugin -> false
                     else -> true
                 }
             },
@@ -8282,7 +8283,7 @@ private fun FlickFields(
                     is KeyAction.Edit -> pickingReturnEditAt = direction
                     is KeyAction.Tool -> pickingReturnToolAt = direction
                     is KeyAction.Broadcast -> pickingReturnBroadcastAt = direction
-                    KeyAction.None -> onChange { it.copy(flickReturn = it.flickReturn - direction) }
+                    KeyAction.None -> setReturn(direction, KeyAction.None)
                     else -> setReturn(direction, action)
                 }
             },

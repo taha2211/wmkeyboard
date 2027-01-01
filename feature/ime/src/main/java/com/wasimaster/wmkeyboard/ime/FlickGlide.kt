@@ -201,3 +201,13 @@ internal const val TURN_WIDTHS = 0.35f
 
 /** The share of a letter's cell, each side, that is not its core. */
 internal const val CORE_INSET = 0.2f
+
+/**
+ * How far a finger may drift from down on a glide-capable flick key before the
+ * pending long-press hold is cancelled (#2045). Capped at twice the touch slop
+ * so a fast swipe toward an empty arm cancels the popup before a short
+ * long-press delay fires, while leaving enough room for a still hold.
+ */
+internal fun flickHoldCancelPx(flickSlopPx: Float, touchSlopPx: Float): Float =
+    if (touchSlopPx > 0f) minOf(flickSlopPx, touchSlopPx * 2f) else flickSlopPx
+

@@ -656,6 +656,7 @@ import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.shiftCased
 import com.wasimaster.wmkeyboard.ime.FlickGlideArbiter
 import com.wasimaster.wmkeyboard.ime.FlickGlideVerdict
+import com.wasimaster.wmkeyboard.ime.flickHoldCancelPx
 import com.wasimaster.wmkeyboard.ime.MoakeyDrag
 import com.wasimaster.wmkeyboard.ime.flickReturned
 import com.wasimaster.wmkeyboard.ime.readingInKeyboard
@@ -768,6 +769,7 @@ import com.wasimaster.wmkeyboard.core.layout.ClipboardKeyAction
 import com.wasimaster.wmkeyboard.core.layout.AlternateEntry
 import com.wasimaster.wmkeyboard.core.layout.alternateEntries
 import com.wasimaster.wmkeyboard.core.layout.flickKey
+import com.wasimaster.wmkeyboard.core.layout.flickReturnDisabled
 import com.wasimaster.wmkeyboard.core.layout.flickReturnKey
 import com.wasimaster.wmkeyboard.core.layout.withDeleteLineArms
 import com.wasimaster.wmkeyboard.core.layout.asKanaVariantKey
@@ -24448,7 +24450,7 @@ private fun KeyRows(
                 val kw = keyWidth.value
                 if (kw > 0f) onKeyTouchNow.value(down.x / kw, down.y / kw, downTimes[id] ?: 0L)
             }
-            val target = hitRemap[id]
+            val target = hitRemap.remove(id)
             val own = key.label.singleOrNull()
                 ?.takeIf { key.action == KeyAction.Text && it.isLetter() }
                 ?.lowercaseChar()
@@ -26721,6 +26723,11 @@ private fun KeyRows(
                         for (change in event.changes) {
                             when {
                                 change.changedToDownIgnoreConsumed() -> {
+                                    // Prune stale entries from cancelled/stolen pointers;
+                                    // entries are not removed on lift here because the
+                                    // owning key's Main-pass smartResolve runs after
+                                    // this Initial pass on the same lift event.
+                                    if (hitRemap.size > 32) hitRemap.clear()
                                     val target = smartHitTarget(
                                         change.position,
                                         liveCenters.value,
@@ -26734,9 +26741,6 @@ private fun KeyRows(
                                         hitRemap.remove(change.id)
                                     }
                                 }
-                                // Any lift OR cancel (glide steals the pointer):
-                                // once it is no longer pressed the remap is spent.
-                                !change.pressed -> hitRemap.remove(change.id)
                             }
                         }
                     }
@@ -26856,6 +26860,8 @@ private fun KeyRows(
                 val gridToken = remember(
                     layout, boxOrigin, boxSize, split, settings.layoutBehavior.splitSpacebar,
                     mode, numberRow, symbolsGiveUpDigits,
+                    settings.keyHeightDp, settings.numberRowHeightDp,
+                    keyGapH(settings), keyGapV(settings),
                 ) { Any() }
                 // Read live rather than captured, so a grid that moves does not also
                 // hand every key a new lambda and cost the whole board a skip.
@@ -33915,18 +33921,21 @@ private fun AlternatesPopup(
         LaunchedEffect(hold, still) {
             var lit = false
             var litIndex = -1
+            var litRects: List<Rect> = emptyList()
             snapshotFlow { hold.selected.intValue to entryRects.value }.collectLatest { (index, rects) ->
                 val target = rects.getOrNull(index)
                 val moved = index != litIndex
+                val relaid = rects !== litRects
                 litIndex = index
+                litRects = rects
                 when {
                     target == null -> lit = false
                     // Appearing, it is already where it belongs; only a move slides.
                     // So does the same entry laid out somewhere else: a popup near
                     // the right edge lays out once left to right and then mirrors,
                     // and sliding after its first entry crossed the whole popup
-                    // and lit the last entry on the way (#583).
-                    !lit || still || !moved -> {
+                    // and lit the last entry on the way (#583, #2047).
+                    !lit || still || !moved || relaid -> {
                         lit = true
                         highlight.snapTo(target)
                     }
@@ -38232,6 +38241,7 @@ private fun Modifier.pointerInputKey(
         // Shift + Backspace deletes forward (#1524): decided per press, which
         // only this machine knows the start and end of.
         (key.action.deletesBackward() && textEditing.shiftBackspaceForwardDelete) ||
+        (key.action.deletesBackward() && textEditing.shiftSwipeForwardDelete) ||
         (key.action.deletesForward() && textEditing.forwardDeleteSwipe) ||
         // A delete key given flick arms (#769) runs this machine too, swipe
         // or no swipe: the arms live in it, beside the repeat.
@@ -38342,6 +38352,8 @@ private fun Modifier.pointerInputKey(
                 val shiftForward = !forward && textEditing.shiftBackspaceForwardDelete &&
                     (deleteSwipe.heldShift.takesDelete() || deleteSwipe.onShiftForward())
                 val pressKey = if (shiftForward) key.copy(action = KeyAction.ForwardDelete) else key
+                // Shift + Swipe to backspace deletes forward (#2048), independent of tap.
+                var swipeForward = forward || (shiftForward && textEditing.shiftSwipeForwardDelete)
                 var swiping = false
                 // An upward swipe, and whether the whole field is selected for it.
                 var clearing = false
@@ -38542,6 +38554,11 @@ private fun Modifier.pointerInputKey(
                             swiping = true
                             repeat.cancel()
                             anchorX = down.position.x
+                            if (!swipeForward && !forward && textEditing.shiftSwipeForwardDelete &&
+                                (deleteSwipe.heldShift.takesDelete() || deleteSwipe.onShiftForward())
+                            ) {
+                                swipeForward = true
+                            }
                         }
                         if (swiping) {
                             // Claim the drag so nothing upstream reinterprets it.
@@ -38557,7 +38574,7 @@ private fun Modifier.pointerInputKey(
                                 // the preview starts shrinking again.
                                 val step = stepPx(taken)
                                 if (previewing) {
-                                    val covered = deleteSwipe.onSelect(taken + 1, byWord, forward)
+                                    val covered = deleteSwipe.onSelect(taken + 1, byWord, swipeForward)
                                     if (covered >= 0) {
                                         // A preview that stops growing has reached
                                         // the start of the text: no buzz, and no
@@ -38581,11 +38598,11 @@ private fun Modifier.pointerInputKey(
                                     previewing = false
                                     taken = 0
                                 }
-                                if (!canDeleteHere()) break
+                                if (!(if (swipeForward) canForwardDelete() else canDeleteHere())) break
                                 anchorX += step * dir
                                 taken++
                                 stepFeedback()
-                                deleteSwipe.onDeleteUnit(byWord, forward)
+                                deleteSwipe.onDeleteUnit(byWord, swipeForward)
                             }
                             if (previewing) {
                                 // Dragging back gives the text back a unit at a
@@ -38596,7 +38613,7 @@ private fun Modifier.pointerInputKey(
                                     anchorX -= stepPx(taken - 1) * dir
                                     taken--
                                     stepFeedback()
-                                    deleteSwipe.onSelect(taken, byWord, forward)
+                                    deleteSwipe.onSelect(taken, byWord, swipeForward)
                                 }
                             } else if (travelled() < 0f) {
                                 // Nothing to give back once the text is gone, so a
@@ -38668,6 +38685,8 @@ private fun Modifier.pointerInputKey(
             restGate, chordGate, symbolsLongPressNumpad,
         ) {
             val slopPx = flickDistanceDp.dp.toPx()
+            val holdCancelPx = flickHoldCancelPx(slopPx, viewConfiguration.touchSlop)
+            val glidesPast = key.glidesPastFlicks()
             val reachPx = AlternatesReachDp.toPx()
             val steerPx = AlternatesSteerDp.toPx()
             val hasArm: (FlickDirection) -> Boolean = { key.flickArm(it) != null }
@@ -38705,6 +38724,7 @@ private fun Modifier.pointerInputKey(
                 // the lift types the arm's capital, FlickBoard's swipe-and-return.
                 var returned = false
                 var longFired = false
+                var movedPastHold = false
                 // Another handler (a grid loop reading the Initial pass)
                 // consumed the pointer: the press is theirs, and must not commit.
                 var stolen = false
@@ -38745,7 +38765,7 @@ private fun Modifier.pointerInputKey(
                         delay(longPressDelayMs.toLong())
                         // A thumb resting while the other types (#737), or a
                         // ?123 whose partner has landed: the chord's press.
-                        if (dir == null && restGate?.quiets(down.id) != true &&
+                        if (dir == null && !movedPastHold && restGate?.quiets(down.id) != true &&
                             !(chordGate?.isTrigger(down.id) == true && chordGate.partnerLanded)
                         ) {
                             restGate?.longPressed(down.id)
@@ -38818,6 +38838,10 @@ private fun Modifier.pointerInputKey(
                             extremeDist = dist
                             extreme = change.position
                         }
+                        if (glidesPast && !movedPastHold && dist > holdCancelPx) {
+                            movedPastHold = true
+                            longJob?.cancel()
+                        }
                         // Only directions the key actually defines count, so a
                         // flick toward an empty arm falls back to the centre tap
                         // rather than committing nothing. An arm with a capital of
@@ -38833,8 +38857,8 @@ private fun Modifier.pointerInputKey(
                         )
                         val resolved: FlickDirection?
                         val nowReturned: Boolean
-                        // A return action (#1409) is reached the same way.
-                        if (peak != null && (key.flickShiftedText(peak) != null || key.flickReturnKey(peak) != null)) {
+                        // A return action (#1409) is reached the same way, unless disabled with None (#2033).
+                        if (peak != null && !key.flickReturnDisabled(peak) && (key.flickShiftedText(peak) != null || key.flickReturnKey(peak) != null)) {
                             resolved = peak
                             nowReturned = flickReturned(extremeDist, (change.position - extreme).getDistance())
                         } else {
@@ -38926,7 +38950,7 @@ private fun Modifier.pointerInputKey(
                 val chosen = dir?.let { key.flickKey(it) }
                 // The capital the return asked for rides as both output and
                 // shift label, so an armed Shift and the return agree on it.
-                val capital = dir?.takeIf { returned }?.let { key.flickShiftedText(it) }
+                val capital = dir?.takeIf { returned && !key.flickReturnDisabled(it) }?.let { key.flickShiftedText(it) }
                 // What the arm's out-and-back runs, where it has one (#1409):
                 // it wins over the capital.
                 val returnKey = dir?.takeIf { returned }?.let { key.flickReturnKey(it) }
