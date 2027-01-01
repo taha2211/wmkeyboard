@@ -864,9 +864,19 @@ fun KeyAlternate.pressedKey(): Key =
  */
 fun Key.flickReturnKey(direction: FlickDirection): Key? {
     if (flickArm(direction) == null) return null
-    val entry = flickReturn[direction]?.takeIf { it.action != KeyAction.Text } ?: return null
+    val entry = flickReturn[direction]
+        ?.takeIf { it.action != KeyAction.Text && it.action != KeyAction.None }
+        ?: return null
     return Key(label = entry.label, action = entry.action)
 }
+
+/**
+ * Whether swiping out to [direction] and back has been explicitly turned off
+ * via `KeyAction.None` in [Key.flickReturn] (#2033), rather than falling back
+ * to the arm's capital letter.
+ */
+fun Key.flickReturnDisabled(direction: FlickDirection): Boolean =
+    flickReturn[direction]?.action == KeyAction.None
 
 /**
  * The key tap [step] of a multitap run presses: this key for step 0, else the

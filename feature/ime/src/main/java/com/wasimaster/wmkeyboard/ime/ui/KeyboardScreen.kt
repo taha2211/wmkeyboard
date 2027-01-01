@@ -768,6 +768,7 @@ import com.wasimaster.wmkeyboard.core.layout.ClipboardKeyAction
 import com.wasimaster.wmkeyboard.core.layout.AlternateEntry
 import com.wasimaster.wmkeyboard.core.layout.alternateEntries
 import com.wasimaster.wmkeyboard.core.layout.flickKey
+import com.wasimaster.wmkeyboard.core.layout.flickReturnDisabled
 import com.wasimaster.wmkeyboard.core.layout.flickReturnKey
 import com.wasimaster.wmkeyboard.core.layout.withDeleteLineArms
 import com.wasimaster.wmkeyboard.core.layout.asKanaVariantKey
@@ -38833,8 +38834,8 @@ private fun Modifier.pointerInputKey(
                         )
                         val resolved: FlickDirection?
                         val nowReturned: Boolean
-                        // A return action (#1409) is reached the same way.
-                        if (peak != null && (key.flickShiftedText(peak) != null || key.flickReturnKey(peak) != null)) {
+                        // A return action (#1409) is reached the same way, unless disabled with None (#2033).
+                        if (peak != null && !key.flickReturnDisabled(peak) && (key.flickShiftedText(peak) != null || key.flickReturnKey(peak) != null)) {
                             resolved = peak
                             nowReturned = flickReturned(extremeDist, (change.position - extreme).getDistance())
                         } else {
@@ -38926,7 +38927,7 @@ private fun Modifier.pointerInputKey(
                 val chosen = dir?.let { key.flickKey(it) }
                 // The capital the return asked for rides as both output and
                 // shift label, so an armed Shift and the return agree on it.
-                val capital = dir?.takeIf { returned }?.let { key.flickShiftedText(it) }
+                val capital = dir?.takeIf { returned && !key.flickReturnDisabled(it) }?.let { key.flickShiftedText(it) }
                 // What the arm's out-and-back runs, where it has one (#1409):
                 // it wins over the capital.
                 val returnKey = dir?.takeIf { returned }?.let { key.flickReturnKey(it) }

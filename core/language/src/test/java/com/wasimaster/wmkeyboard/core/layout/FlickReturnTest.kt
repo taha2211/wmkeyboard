@@ -75,4 +75,38 @@ class FlickReturnTest {
         assertTrue(rows.flatten().first { it.label == "a" }.spaceCycle.isEmpty())
         assertEquals(listOf(", ", ". "), rows.flatten().first { it.action == KeyAction.Space }.spaceCycle)
     }
+
+    @Test
+    fun `none in flickReturn disables out and back and survives repair`() {
+        val text = """
+            {
+              "format": "wmkeyboard-layout",
+              "version": 1,
+              "layout": {
+                "id": "test_flick_return_none",
+                "name": "Test",
+                "langId": "en",
+                "layers": {
+                  "letters": {
+                    "rows": [
+                      [
+                        {
+                          "label": "e",
+                          "flick": { "left": "t", "up": "a" },
+                          "flickReturn": {
+                            "left": { "action": { "type": "none" } }
+                          }
+                        }
+                      ]
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+        val key = LayoutFile.decode(text)!!.layout.layer(LayoutLayer.LETTERS)!!.rows.flatten().single()
+        assertTrue(key.flickReturnDisabled(FlickDirection.LEFT))
+        assertNull(key.flickReturnKey(FlickDirection.LEFT))
+        assertTrue(!key.flickReturnDisabled(FlickDirection.UP))
+    }
 }

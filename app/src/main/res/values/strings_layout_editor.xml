@@ -394,6 +394,7 @@
     <string name="layout_editor_flick_arm_label_hint">Drawn small on the key for this flick. Leave it blank to draw the action\'s own icon</string>
     <string name="layout_editor_flick_return_title">Out and back</string>
     <string name="layout_editor_flick_return_none">Swiping out to this arm and back types its capital. Tap to run an action instead.</string>
+    <string name="layout_editor_flick_return_off">Disabled: swiping out to this arm and back does nothing. Clear to type its capital again.</string>
     <string name="layout_editor_key_section_space_cycle">Taps after a space</string>
     <string name="layout_editor_space_cycle_caption">Each further tap of the space bar, with nothing typed between, turns the space into the next entry: a comma, then a full stop, and so on. A tap after the last one types a plain space again. Leave it empty for the usual space bar.</string>
     <string name="layout_editor_space_cycle_label">Entries, split by |</string>
