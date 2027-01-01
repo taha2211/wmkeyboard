@@ -66,7 +66,7 @@ jobs:
           retention-days: 7
 
   build-apk:
-    name: Build Intl Release APK
+    name: Build Intl Fast APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -81,13 +81,13 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build assembleIntlRelease
-        run: ./gradlew :app:assembleIntlRelease --stacktrace
+      - name: Build assembleIntlFast
+        run: ./gradlew :app:assembleIntlFast --stacktrace
 
-      - name: Upload Intl Release APK
+      - name: Upload Intl Fast APK
         uses: actions/upload-artifact@v4
         with:
-          name: wmkeyboard-intl-release-apk
-          path: app/build/outputs/apk/intl/release/app-intl-release.apk
+          name: wmkeyboard-intl-fast-apk
+          path: app/build/outputs/apk/intl/fast/app-intl-fast.apk
           if-no-files-found: error
           retention-days: 14
