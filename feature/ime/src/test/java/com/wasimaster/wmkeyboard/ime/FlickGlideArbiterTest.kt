@@ -158,4 +158,11 @@ class FlickGlideArbiterTest {
         assertEquals(90f, armBearing(FlickDirection.RIGHT, w, h), 0f)
         assertEquals(45f, armBearing(FlickDirection.UP_RIGHT, w, w), 0.001f)
     }
+
+    @Test
+    fun `flick hold cancel distance caps at twice touch slop`() {
+        assertEquals(44f, flickHoldCancelPx(flickSlopPx = 60f, touchSlopPx = 22f), 0.001f)
+        assertEquals(30f, flickHoldCancelPx(flickSlopPx = 30f, touchSlopPx = 22f), 0.001f)
+        assertEquals(60f, flickHoldCancelPx(flickSlopPx = 60f, touchSlopPx = 0f), 0.001f)
+    }
 }

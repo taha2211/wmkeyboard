@@ -656,6 +656,7 @@ import com.wasimaster.wmkeyboard.ime.KeyboardUiState
 import com.wasimaster.wmkeyboard.ime.shiftCased
 import com.wasimaster.wmkeyboard.ime.FlickGlideArbiter
 import com.wasimaster.wmkeyboard.ime.FlickGlideVerdict
+import com.wasimaster.wmkeyboard.ime.flickHoldCancelPx
 import com.wasimaster.wmkeyboard.ime.MoakeyDrag
 import com.wasimaster.wmkeyboard.ime.flickReturned
 import com.wasimaster.wmkeyboard.ime.readingInKeyboard
@@ -38668,6 +38669,8 @@ private fun Modifier.pointerInputKey(
             restGate, chordGate, symbolsLongPressNumpad,
         ) {
             val slopPx = flickDistanceDp.dp.toPx()
+            val holdCancelPx = flickHoldCancelPx(slopPx, viewConfiguration.touchSlop)
+            val glidesPast = key.glidesPastFlicks()
             val reachPx = AlternatesReachDp.toPx()
             val steerPx = AlternatesSteerDp.toPx()
             val hasArm: (FlickDirection) -> Boolean = { key.flickArm(it) != null }
@@ -38705,6 +38708,7 @@ private fun Modifier.pointerInputKey(
                 // the lift types the arm's capital, FlickBoard's swipe-and-return.
                 var returned = false
                 var longFired = false
+                var movedPastHold = false
                 // Another handler (a grid loop reading the Initial pass)
                 // consumed the pointer: the press is theirs, and must not commit.
                 var stolen = false
@@ -38745,7 +38749,7 @@ private fun Modifier.pointerInputKey(
                         delay(longPressDelayMs.toLong())
                         // A thumb resting while the other types (#737), or a
                         // ?123 whose partner has landed: the chord's press.
-                        if (dir == null && restGate?.quiets(down.id) != true &&
+                        if (dir == null && !movedPastHold && restGate?.quiets(down.id) != true &&
                             !(chordGate?.isTrigger(down.id) == true && chordGate.partnerLanded)
                         ) {
                             restGate?.longPressed(down.id)
@@ -38817,6 +38821,10 @@ private fun Modifier.pointerInputKey(
                         if (dist > extremeDist) {
                             extremeDist = dist
                             extreme = change.position
+                        }
+                        if (glidesPast && !movedPastHold && dist > holdCancelPx) {
+                            movedPastHold = true
+                            longJob?.cancel()
                         }
                         // Only directions the key actually defines count, so a
                         // flick toward an empty arm falls back to the centre tap
