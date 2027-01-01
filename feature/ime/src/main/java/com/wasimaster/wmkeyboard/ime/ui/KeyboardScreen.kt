@@ -4770,6 +4770,18 @@ private const val ToolbarSlideCapFraction = 0.35f
 private const val ToolbarRowShiftPx = 4
 
 /**
+ * Whether a hand-opened toolbar override should clear back to suggestions.
+ * With [keepUntilTyping] on (#2036), editing actions like Undo that change
+ * suggestions without composing keep the toolbar open until typing resumes.
+ */
+internal fun shouldClearToolbarOverride(
+    keepUntilTyping: Boolean,
+    typing: Boolean,
+    hasSuggestions: Boolean,
+    suggestionsFirst: Boolean,
+): Boolean = if (keepUntilTyping) typing else hasSuggestions == suggestionsFirst
+
+/**
  * The strip's candidates fade in when they arrive and out when they leave,
  * rather than snapping.
  *
@@ -5130,19 +5142,22 @@ private fun TopBar(
     // One effect owns both the settle beat and the override reset, so the
     // override's live value can be read before it is cleared — two effects
     // racing on the same key left showToolbar reading a half-updated pair.
-    LaunchedEffect(hasSuggestions) {
+    val keepUntilTyping = state.settings.toolbarBehavior.keepUntilTyping
+    LaunchedEffect(hasSuggestions, typing, keepUntilTyping) {
+        val clearOverride = shouldClearToolbarOverride(keepUntilTyping, typing, hasSuggestions, suggestionsFirst)
         if (hasSuggestions) {
             emptySettled = false
             // Suggestions-first rests on the strip, so a hand-opened toolbar
-            // override only clears once fresh candidates actually arrive.
-            if (suggestionsFirst) toolbarOverride = false
+            // override only clears once fresh candidates actually arrive — or,
+            // with keepUntilTyping on (#2036), once typing resumes.
+            if (clearOverride) toolbarOverride = false
         } else {
             // Is the hand-opened toolbar the surface right now? Captured before
             // the reset just below clears it.
-            val leavingOverrideToolbar = toolbarOverride && !suggestionsFirst
+            val leavingOverrideToolbar = toolbarOverride && !suggestionsFirst && clearOverride
             // Candidates left: drop the override so the next ones show as
             // candidates again instead of staying hidden behind the toolbar.
-            if (!suggestionsFirst) toolbarOverride = false
+            if (clearOverride) toolbarOverride = false
             if (leavingOverrideToolbar) {
                 // Already on the toolbar the user opened by hand, and with no
                 // suggestions the resting surface is the toolbar too — so hand

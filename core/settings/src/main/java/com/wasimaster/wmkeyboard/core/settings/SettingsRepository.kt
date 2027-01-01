@@ -2507,6 +2507,7 @@ data class ToolbarBehavior(
      * gesture never surprises anyone reordering or scrolling the bar.
      */
     val swipeDownHide: Boolean = false,
+    val keepUntilTyping: Boolean = false,
     /**
      * Whether a press-and-hold that travels picks a pinned tool up and drops it
      * elsewhere on the bar. On by default, which is how the toolbar has always
@@ -16048,6 +16049,7 @@ class SettingsRepository(private val context: Context) {
         private val TOOLBAR_GREEDY = booleanPreferencesKey("toolbar_greedy")
         private val TOOLBAR_ENABLED = booleanPreferencesKey("toolbar_enabled")
         private val TOOLBAR_SWIPE_DOWN_HIDE = booleanPreferencesKey("toolbar_swipe_down_hide")
+        private val TOOLBAR_KEEP_UNTIL_TYPING = booleanPreferencesKey("toolbar_keep_until_typing")
         private val TOOLBAR_HOLD_DELAY = intPreferencesKey("toolbar_hold_delay")
         private val TOOLBAR_BACK_HOLD_DELAY = intPreferencesKey("toolbar_back_hold_delay")
         private val TOOLBAR_ONLY_HW_KEYBOARD = booleanPreferencesKey("toolbar_only_hw_keyboard")
@@ -19217,6 +19219,7 @@ class SettingsRepository(private val context: Context) {
         ToolbarBehavior(
             enabled = p[TOOLBAR_ENABLED] ?: defaults.toolbarBehavior.enabled,
             swipeDownHide = p[TOOLBAR_SWIPE_DOWN_HIDE] ?: defaults.toolbarBehavior.swipeDownHide,
+            keepUntilTyping = p[TOOLBAR_KEEP_UNTIL_TYPING] ?: defaults.toolbarBehavior.keepUntilTyping,
             dragToRearrange = p[TOOLBAR_DRAG_REARRANGE] ?: defaults.toolbarBehavior.dragToRearrange,
             onlyWithHardwareKeyboard =
                 p[TOOLBAR_ONLY_HW_KEYBOARD] ?: defaults.toolbarBehavior.onlyWithHardwareKeyboard,
@@ -22786,6 +22789,9 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setToolbarSwipeDownHide(value: Boolean) =
         editPrefs { it[TOOLBAR_SWIPE_DOWN_HIDE] = value }
+
+    suspend fun setToolbarKeepUntilTyping(value: Boolean) =
+        editPrefs { it[TOOLBAR_KEEP_UNTIL_TYPING] = value }
 
     suspend fun setToolbarDragToRearrange(value: Boolean) =
         editPrefs { it[TOOLBAR_DRAG_REARRANGE] = value }
@@ -28140,6 +28146,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun resetToolbar() = editPrefs {
         it.remove(TOOLBAR_ENABLED)
         it.remove(TOOLBAR_SWIPE_DOWN_HIDE)
+        it.remove(TOOLBAR_KEEP_UNTIL_TYPING)
         it.remove(TOOLBAR_ONLY_HW_KEYBOARD)
         it.remove(HW_KEYS_SHOWN)
         it.remove(HW_KEYS_AUTO_HIDE)
