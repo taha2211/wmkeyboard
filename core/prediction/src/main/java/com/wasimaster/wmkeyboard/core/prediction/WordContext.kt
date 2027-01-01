@@ -32,12 +32,18 @@ object WordContext {
      * harakat and Hebrew niqqud. A combining mark never separates two words —
      * it is part of what the letter before it spells.
      */
-    fun isWordChar(c: Char): Boolean = c.isLetter() || when (c.category) {
-        CharCategory.NON_SPACING_MARK,
-        CharCategory.COMBINING_SPACING_MARK,
-        CharCategory.ENCLOSING_MARK,
-        -> true
-        else -> false
+    fun isWordChar(c: Char): Boolean {
+        // Emoji presentation selectors (U+FE0E/U+FE0F) and the enclosing keycap
+        // mark (U+20E3) carry Unicode combining-mark categories, but they belong
+        // to emoji clusters rather than words (#2043).
+        if (c == '\uFE0E' || c == '\uFE0F' || c == '\u20E3') return false
+        return c.isLetter() || when (c.category) {
+            CharCategory.NON_SPACING_MARK,
+            CharCategory.COMBINING_SPACING_MARK,
+            CharCategory.ENCLOSING_MARK,
+            -> true
+            else -> false
+        }
     }
 
     /**

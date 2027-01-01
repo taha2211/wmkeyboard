@@ -399,4 +399,15 @@ class ComposingResumeTest {
         assertFalse(holdsModeWordChar("output", "%_"))
         assertFalse(holdsModeWordChar("%output", ""))
     }
+
+    @Test
+    fun `emoji ending in variation selector or keycap is not resumed as a composing word`() {
+        // Issue #2043: U+FE0F (VS16) and U+20E3 (keycap) are combining marks in
+        // Unicode, so treating them as word chars armed a composing region over
+        // the selector alone and made Backspace peel off only the selector.
+        assertNull(resumableWordAt("\uD83E\uDD37\uD83C\uDFFB\u200D\u2642\uFE0F", ""))
+        assertNull(resumableWordAt("\uD83E\uDD37\uD83C\uDFFB\u200D\u2642\uFE0F\uFE0F", ""))
+        assertNull(resumableWordAt("\u2764\uFE0F", ""))
+        assertNull(resumableWordAt("1\uFE0F\u20E3", ""))
+    }
 }
