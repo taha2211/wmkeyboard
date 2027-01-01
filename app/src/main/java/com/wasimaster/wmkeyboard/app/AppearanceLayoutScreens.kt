@@ -678,6 +678,15 @@ internal fun AppearanceToolbarSettings(
                     default = SettingsDefaults.toolbarBehavior.swipeDownHide,
                 ) { scope.launch { repository.setToolbarSwipeDownHide(it) } }
             }
+            item(level = SettingLevel.ADVANCED) {
+                ToggleSetting(
+                    R.string.appearance_toolbar_keep_until_typing_title,
+                    stringResource(R.string.appearance_toolbar_keep_until_typing_subtitle),
+                    settings.watch { it.toolbarBehavior.keepUntilTyping },
+                    info = stringResource(R.string.appearance_toolbar_keep_until_typing_info),
+                    default = SettingsDefaults.toolbarBehavior.keepUntilTyping,
+                ) { scope.launch { repository.setToolbarKeepUntilTyping(it) } }
+            }
             // A hold that drifts into a drag is the one gesture the bar cannot
             // tell from a hold meant to stay put, so the drag can be given up
             // altogether (#136); the toolbox still rearranges the bar.

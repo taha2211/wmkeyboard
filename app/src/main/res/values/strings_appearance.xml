@@ -134,6 +134,9 @@
     <string name="appearance_toolbar_swipe_down_title">Swipe down to hide</string>
     <string name="appearance_toolbar_swipe_down_subtitle">Swipe down on the toolbar to close the keyboard</string>
     <string name="appearance_toolbar_swipe_down_info">When this is on, a swipe down anywhere on the toolbar closes the keyboard. It is off by default, so the gesture does not start while you scroll or rearrange the toolbar. To move a tool you press and hold it, so that gesture does not close the keyboard.</string>
+    <string name="appearance_toolbar_keep_until_typing_title">Keep toolbar open until typing</string>
+    <string name="appearance_toolbar_keep_until_typing_subtitle">Don\'t switch back to suggestions until you start typing again</string>
+    <string name="appearance_toolbar_keep_until_typing_info">When this is on, a toolbar you opened stays up while you tap editing controls like Undo, even when suggestions appear or change. It switches back to suggestions as soon as you start composing a word again (or when you tap the chevron). Off by default.</string>
     <string name="appearance_toolbar_hardware_only_title">Only the toolbar with a hardware keyboard</string>
     <string name="appearance_toolbar_hardware_only_subtitle">When a hardware keyboard is connected, show only the toolbar</string>
     <string name="appearance_toolbar_hardware_auto_hide_title">Hide the keys when I type on the hardware keyboard</string>
